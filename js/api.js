@@ -1,6 +1,6 @@
 // Lapisan API. Frontend HANYA bicara lewat file ini.
 // Pindah ke Supabase/MySQL nanti = ganti isi file ini saja.
-export const API_URL = ''; // <- tempel URL Web App Google Apps Script di sini
+export const API_URL = 'https://script.google.com/macros/s/AKfycbzIadOdlvuCvwbsHZ-Z8wMgoGZOCNlOKtyorVFNkgmtLLTkO5UFybYkFXstEukVO6JIxg/exec'; // <- tempel URL Web App Google Apps Script di sini
 
 const PH = (n) => ({ id: 'P' + n, active: true, category: 'Gyoza', image_url: '', bestseller: false, po_start: '', po_end: '', quota: 0, sold: 0 });
 const DEMO = {  // data contoh, dipakai hanya jika API_URL masih kosong
