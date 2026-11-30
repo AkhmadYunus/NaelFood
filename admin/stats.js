@@ -3,6 +3,8 @@
 import { get } from './admin.js';
 
 export const STATUS = ['Baru', 'Diproses', 'Selesai', 'Dibatalkan'];
+export const PAY_STATUS = ['Belum Bayar', 'Menunggu Konfirmasi', 'Lunas'];
+export const PAY_METHODS = ['QRIS', 'Transfer Bank', 'Tunai Saat Ambil'];
 export const loadData = async () => {
   const [orders, items] = await Promise.all([get('orders'), get('orderItems')]);
   return { orders, items };
@@ -49,7 +51,7 @@ export const orderRows = (orders, items) => orders.map(o => ({
   'No Order': o.order_id, 'Tanggal': new Date(o.created_at).toLocaleString('id-ID'), 'Nama': o.name, 'WhatsApp': String(o.whatsapp),
   'Divisi': o.division, 'Catatan': o.notes,
   'Produk': items.filter(i => i.order_id === o.order_id).map(i => `${i.product_name} x${i.qty}`).join('; '),
-  'Total': Number(o.total), 'Status': o.status,
+  'Total': Number(o.total), 'Metode Pembayaran': o.payment_method || '-', 'Status Pembayaran': o.payment_status || 'Belum Bayar', 'Status': o.status,
 }));
 export const soldRows = (orders, items) => topProducts(valid(orders), items).map(p => ({ 'Produk': p.name, 'Qty Terjual': p.qty, 'Omzet': p.omzet }));
 

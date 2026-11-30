@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#FF7A00">
+<title>Pengaturan – Nael Food Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script><script>tailwind.config={darkMode:"media"}</script><link rel="stylesheet" href="../css/style.css"></head>
+<body class="bg-stone-100 text-stone-900 dark:bg-neutral-900 dark:text-stone-100 min-h-screen">
+<main class="max-w-2xl mx-auto p-4 grid gap-4">
+  <h1 class="text-xl font-extrabold">Pengaturan Toko</h1>
+  <section class="card p-4 grid gap-3">
+    <h2 class="font-bold">Informasi toko</h2>
+    <div><label class="lbl" for="sName">Nama toko</label><input id="sName" class="inp" maxlength="60"></div>
+    <div><label class="lbl" for="sAddr">Alamat</label><input id="sAddr" class="inp" maxlength="200"></div>
+    <div><label class="lbl" for="sFoot">Footer invoice</label><input id="sFoot" class="inp" maxlength="200"></div>
+    <div><label class="lbl">Logo (JPG/PNG/WEBP, maks 5 MB)</label>
+      <div class="flex items-center gap-3"><img id="logoImg" class="w-16 h-16 object-contain rounded-xl bg-white hidden" alt="Logo"><input id="logoFile" type="file" accept="image/jpeg,image/png,image/webp" class="text-sm"><button id="logoRm" class="btnr hidden">Hapus</button></div></div>
+  </section>
+  <section class="card p-4 grid gap-3">
+    <h2 class="font-bold">WhatsApp & Pembayaran</h2>
+    <p id="note" class="text-xs text-stone-500"></p>
+    <div><label class="lbl" for="sAdmin">Nama admin (sapaan di pesan WhatsApp, mis. "Halo Kak …")</label><input id="sAdmin" class="inp" maxlength="40"></div>
+    <div><label class="lbl" for="sWa">Nomor WhatsApp admin (62812xxxxxxx). Dipakai tombol WhatsApp pelanggan, invoice, dan label</label>
+      <input id="sWa" class="inp" inputmode="tel" maxlength="16"><a id="waTest" target="_blank" rel="noopener" class="text-xs text-green-600 underline hidden">Tes nomor ini</a></div>
+    <div><label class="lbl" for="sBank">Info rekening untuk Transfer Bank (nama bank, nomor, atas nama). Kosong = opsi Transfer Bank disembunyikan</label><textarea id="sBank" class="inp" rows="3" maxlength="300"></textarea></div>
+    <div><label class="lbl">Gambar QRIS (kosong = opsi QRIS disembunyikan)</label>
+      <div class="flex items-center gap-3"><img id="qrisImg" class="w-28 h-28 object-contain rounded-xl bg-white hidden" alt="QRIS"><input id="qrisFile" type="file" accept="image/jpeg,image/png,image/webp" class="text-sm"><button id="qrisRm" class="btnr hidden">Hapus</button></div></div>
+  </section>
+  <div class="flex justify-end"><button id="save" class="btn">Simpan pengaturan</button></div>
+</main>
+<script type="module">
+import { requireLogin, nav, get, post, $, toast, me, toBase64 } from './admin.js';
+requireLogin(); nav('settings');
+const isSuper = me().role === 'superadmin', KINDS = ['logo', 'qris'];
+let S = {}; const files = {}, removed = {};
+
+function fill() {
+  $('#sName').value = S.business_name || ''; $('#sAddr').value = S.address || ''; $('#sFoot').value = S.footer_note || '';
+  $('#sAdmin').value = S.admin_name || ''; $('#sWa').value = S.admin_wa || ''; $('#sBank').value = S.bank_info || '';
+  KINDS.forEach(k => { const u = S[k + '_url']; $('#' + k + 'Img').src = u || ''; $('#' + k + 'Img').classList.toggle('hidden', !u); $('#' + k + 'Rm').classList.toggle('hidden', !u); });
+  $('#waTest').classList.toggle('hidden', !S.admin_wa); $('#waTest').href = 'https://wa.me/' + (S.admin_wa || '');
+  if (!isSuper) { ['sWa', 'sBank', 'qrisFile', 'qrisRm'].forEach(id => { $('#' + id).disabled = true; });
+    $('#note').textContent = 'Nomor WhatsApp, rekening, dan QRIS hanya dapat diubah oleh Super Admin.'; }
+  else $('#note').textContent = 'Perubahan langsung berlaku di halaman pelanggan tanpa deploy ulang.';
+}
+KINDS.forEach(k => {
+  $('#' + k + 'File').onchange = (e) => {
+    const x = e.target.files[0]; if (!x) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(x.type) || x.size > 5 * 1024 * 1024) { e.target.value = ''; return toast('Gambar harus JPG/PNG/WEBP, maks 5 MB', true); }
+    files[k] = x; removed[k] = false; $('#' + k + 'Img').src = URL.createObjectURL(x); $('#' + k + 'Img').classList.remove('hidden'); $('#' + k + 'Rm').classList.remove('hidden');
+  };
+  $('#' + k + 'Rm').onclick = () => { removed[k] = true; delete files[k]; $('#' + k + 'Img').classList.add('hidden'); $('#' + k + 'Rm').classList.add('hidden'); };
+});
+$('#save').onclick = async () => {
+  const wa = $('#sWa').value.replace(/\D/g, '').replace(/^0/, '62');
+  if (isSuper && wa && !/^62\d{8,13}$/.test(wa)) return toast('Nomor WhatsApp tidak valid (contoh 62812xxxxxxx)', true);
+  $('#save').disabled = true;
+  try {
+    const up = async (k, max) => files[k] ? (await post({ action: 'uploadImage', image: await toBase64(files[k], max), mime: 'image/jpeg', filename: k + '.jpg' })).url : (removed[k] ? '' : S[k + '_url'] || '');
+    const vals = { business_name: $('#sName').value.trim() || 'Nael Food', address: $('#sAddr').value.trim(), footer_note: $('#sFoot').value.trim(), admin_name: $('#sAdmin').value.trim(), logo_url: await up('logo', 600) };
+    if (isSuper) Object.assign(vals, { admin_wa: wa, bank_info: $('#sBank').value.trim(), qris_url: await up('qris', 1200) });
+    for (const [key, value] of Object.entries(vals)) await post({ action: 'saveSetting', key, value });
+    Object.assign(S, vals); for (const k of KINDS) { delete files[k]; removed[k] = false; } fill(); toast('Pengaturan disimpan');
+  } catch (x) { toast(x.message, true); } finally { $('#save').disabled = false; }
+};
+try { S = await get('settings'); fill(); } catch (e) { toast(e.message, true); }
+</script></body></html>

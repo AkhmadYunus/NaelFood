@@ -99,6 +99,19 @@ function startCountdown() {
 function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classList.remove('hidden'); }
 function closeSheet() { $('#sheet').classList.add('hidden'); }
 
+/* ---------- Pembayaran ---------- */
+// QRIS & Transfer hanya muncul jika admin sudah mengisi gambar QRIS / info rekening di Pengaturan.
+const payAvail = () => ['QRIS', 'Transfer Bank', 'Tunai Saat Ambil'].filter(m => m === 'QRIS' ? settings.qris_url : m === 'Transfer Bank' ? settings.bank_info : true);
+const payBlock = () => `<fieldset class="grid gap-2"><legend class="text-sm font-semibold mb-1">Metode pembayaran *</legend>
+  ${payAvail().map(m => `<label class="flex items-center gap-3 rounded-2xl border border-stone-200 dark:border-neutral-600 p-3"><input type="radio" name="pay" value="${m}" class="w-5 h-5 accent-orange-500"><span class="font-semibold">${m}</span></label>`).join('')}</fieldset>`;
+function payInstructions(pm, total) {
+  const box = (h) => `<div class="text-left bg-orange-50 dark:bg-neutral-700 rounded-2xl p-3 mt-3 text-sm">${h}</div>`;
+  if (pm === 'QRIS') return box(`<b>Pembayaran QRIS</b><p class="mt-1">Scan QRIS di bawah dan bayar tepat <b>${rp(total)}</b>. Setelah membayar, kirim bukti pembayaran ke WhatsApp admin.</p>
+    <img src="${esc(settings.qris_url)}" alt="QRIS" class="mx-auto mt-2 w-56 max-w-full rounded-xl bg-white p-2"><p class="text-xs text-stone-500 mt-1 text-center">Tekan lama gambar untuk menyimpan.</p>`);
+  if (pm === 'Transfer Bank') return box(`<b>Transfer Bank</b><p class="mt-1">Transfer tepat <b>${rp(total)}</b> ke:</p><pre class="whitespace-pre-wrap font-semibold mt-1">${esc(settings.bank_info)}</pre><p class="mt-1">Setelah transfer, kirim bukti ke WhatsApp admin.</p>`);
+  return box(`<b>Tunai Saat Ambil</b><p class="mt-1">Siapkan uang tunai <b>${rp(total)}</b> saat mengambil pesanan.</p>`);
+}
+
 function showCart() {
   const rows = cart.entries().map(([id, q]) => {
     const p = products.find(x => x.id === id); if (!p) return '';
@@ -118,6 +131,7 @@ function showCart() {
       <input id="fWa" class="inp" placeholder="Nomor WhatsApp * (08xxxxxxxxxx)" inputmode="tel" maxlength="16">
       <input id="fDiv" class="inp" placeholder="Divisi / Departemen" maxlength="60">
       <textarea id="fNote" class="inp" rows="2" placeholder="Catatan pesanan" maxlength="200"></textarea>
+      ${payBlock()}
       <p id="fErr" class="text-red-500 text-sm hidden"></p>
       <button id="btnOrder" data-act="order" class="bg-orange-500 text-white rounded-2xl py-3.5 font-bold disabled:opacity-50">Pesan Sekarang</button>
       <button data-act="close" class="text-sm text-stone-500">Tutup</button></div>`);
@@ -126,23 +140,28 @@ function showCart() {
 async function submitOrder() {
   if (submitting) return;
   const name = $('#fName').value.trim(), wa = $('#fWa').value.replace(/[\s-]/g, ''), err = $('#fErr');
+  const pm = document.querySelector('input[name=pay]:checked')?.value;
   const fail = (m) => { err.textContent = m; err.classList.remove('hidden'); };
   if (!name) return fail('Nama wajib diisi.');
   if (!/^(\+62|62|0)8\d{7,12}$/.test(wa)) return fail('Nomor WhatsApp tidak valid.');
   if (!cart.count()) return fail('Pilih minimal satu produk.');
+  if (!pm) return fail('Pilih metode pembayaran.');
   submitting = true; $('#btnOrder').disabled = true; $('#btnOrder').textContent = 'Memproses…';
   try {
     const items = cart.entries().map(([product_id, qty]) => ({ product_id, qty }));
-    const res = await api.createOrder({ request_id: requestId, name, whatsapp: wa, division: $('#fDiv').value.trim(), notes: $('#fNote').value.trim(), items });
+    const res = await api.createOrder({ request_id: requestId, name, whatsapp: wa, division: $('#fDiv').value.trim(), notes: $('#fNote').value.trim(), payment_method: pm, items });
     const lines = items.map(i => `- ${products.find(p => p.id === i.product_id).name} x${i.qty}`).join('\n');
     const total = cart.total(products);
-    const msg = `Halo Kak ${settings.admin_name || 'Fina'},\n\nSaya ingin melakukan pemesanan:\n\n${lines}\n\nTotal:\n${rp(total)}\n\nNama:\n${name}\n\nNomor Order:\n${res.order_id}\n\nTerima kasih.`;
+    // Nomor & nama admin selalu dari Settings (tidak ada di kode)
+    const msg = `Halo Kak ${settings.admin_name || 'Admin'},\n\nSaya ingin melakukan pemesanan:\n\n${lines}\n\nTotal:\n${rp(total)}\n\nMetode Pembayaran:\n${pm}\n\nNama:\n${name}\n\nNomor Order:\n${res.order_id}\n\nTerima kasih.`;
+    const waBtn = settings.admin_wa
+      ? `<a class="block bg-green-600 text-white rounded-2xl py-3.5 font-bold mt-4" target="_blank" rel="noopener" href="https://wa.me/${esc(settings.admin_wa)}?text=${encodeURIComponent(msg)}">Kirim ke WhatsApp Admin</a>`
+      : '<p class="text-sm text-stone-500 mt-4">Pesanan Anda sudah tercatat. Admin akan menghubungi Anda.</p>';
     cart.clear(); requestId = null; renderProducts();
     openSheet(`<div class="text-center"><h2 class="font-extrabold text-lg">Pesanan diterima</h2>
       <p class="text-stone-500 text-sm mt-1">Nomor order</p><p class="font-extrabold text-orange-500 text-xl">${esc(res.order_id)}</p>
-      <pre class="text-left text-sm bg-stone-100 dark:bg-neutral-700 rounded-2xl p-3 mt-3 whitespace-pre-wrap">${esc(lines)}\n\nTotal: ${rp(total)}</pre>
-      <a class="block bg-green-600 text-white rounded-2xl py-3.5 font-bold mt-4" target="_blank" rel="noopener"
-         href="https://wa.me/${esc(settings.admin_wa)}?text=${encodeURIComponent(msg)}">Kirim ke WhatsApp Admin</a>
+      <pre class="text-left text-sm bg-stone-100 dark:bg-neutral-700 rounded-2xl p-3 mt-3 whitespace-pre-wrap">${esc(lines)}\n\nTotal: ${rp(total)}\nPembayaran: ${esc(pm)}</pre>
+      ${payInstructions(pm, total)}${waBtn}
       <button data-act="close" class="text-sm text-stone-500 mt-3">Selesai</button></div>`);
   } catch (e) { fail(e.message); $('#btnOrder').disabled = false; $('#btnOrder').textContent = 'Pesan Sekarang'; }
   finally { submitting = false; }

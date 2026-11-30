@@ -1,6 +1,6 @@
 // Lapisan API. Frontend HANYA bicara lewat file ini.
 // Pindah ke Supabase/MySQL nanti = ganti isi file ini saja.
-export const API_URL = 'https://script.google.com/macros/s/AKfycbzIadOdlvuCvwbsHZ-Z8wMgoGZOCNlOKtyorVFNkgmtLLTkO5UFybYkFXstEukVO6JIxg/exec'; // <- tempel URL Web App Google Apps Script di sini
+export const API_URL = ''; // <- tempel URL Web App Google Apps Script di sini
 
 const PH = (n) => ({ id: 'P' + n, active: true, category: 'Gyoza', image_url: '', bestseller: false, po_start: '', po_end: '', quota: 0, sold: 0 });
 const DEMO = {  // data contoh, dipakai hanya jika API_URL masih kosong
@@ -10,7 +10,7 @@ const DEMO = {  // data contoh, dipakai hanya jika API_URL masih kosong
     { ...PH(3), name: 'Kuotie Mini', price: 33000, pack: 10, unit: 'pcs', category: 'Kuotie', description: 'Kuotie mungil, garing di bawah.', sold: 5 },
     { ...PH(4), name: 'Lumpia Kulit Tahu Isi Ayam', price: 38000, pack: 8, unit: 'pcs', category: 'Lumpia', description: 'Kulit tahu renyah isi ayam.', sold: 9 },
   ],
-  settings: { admin_wa: '6281234567890', admin_name: 'Fina', info_text: 'Home Made by Nael Food. Tanpa pengawet, aman untuk anak-anak.' },
+  settings: { admin_wa: '', admin_name: 'Admin', info_text: 'Home Made by Nael Food. Tanpa pengawet, aman untuk anak-anak.' },
 };
 
 async function call(params = {}, body) {

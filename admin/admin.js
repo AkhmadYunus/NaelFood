@@ -57,7 +57,7 @@ export function openModal(html) {
 export const closeModal = () => $('#modal')?.remove();
 
 export function nav(active) {
-  const L = [['dashboard', 'Dashboard'], ['products', 'Produk'], ['categories', 'Kategori'], ['orders', 'Order'], ['reports', 'Laporan'], ['print', 'Cetak'], ['users', 'Admin Users'], ['account', 'Akun']];
+  const L = [['dashboard', 'Dashboard'], ['products', 'Produk'], ['categories', 'Kategori'], ['orders', 'Order'], ['reports', 'Laporan'], ['print', 'Cetak'], ['settings', 'Pengaturan'], ['users', 'Admin Users'], ['account', 'Akun']];
   document.body.insertAdjacentHTML('afterbegin', `<header class="sticky top-0 z-30 bg-orange-500 text-white">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
       <b class="text-lg shrink-0">Nael Food Admin</b>

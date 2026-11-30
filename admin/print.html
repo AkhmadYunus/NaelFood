@@ -31,6 +31,7 @@
 .l-wa{font-size:1.5em;font-weight:800}
 .l-date{font-size:1.15em;font-weight:700;border-top:2px solid #000;border-bottom:2px solid #000;padding:.25em 0}
 .l-items{flex:1;font-size:1.55em;font-weight:800;line-height:1.2}
+.l-pay{font-size:1.05em;font-weight:800}
 .l-note{font-size:1.15em;border:2px dashed #000;padding:.3em}
 .l-st{border:3px solid #000;text-align:center;font-size:1.7em;font-weight:900;padding:.15em}
 .l-shop{text-align:center;font-size:.8em}
@@ -72,17 +73,7 @@
       <div id="list" class="max-h-80 overflow-y-auto"></div>
     </section>
 
-    <details class="card p-4"><summary class="font-bold cursor-pointer">Pengaturan Cetak (nama toko, logo, alamat, footer)</summary>
-      <div class="grid gap-3 mt-3">
-        <div><label class="lbl" for="sName">Nama toko</label><input id="sName" class="inp" maxlength="60"></div>
-        <div><label class="lbl" for="sAddr">Alamat</label><input id="sAddr" class="inp" maxlength="190"></div>
-        <div><label class="lbl" for="sWa">WhatsApp toko (juga dipakai tombol "Kirim ke WhatsApp" pelanggan), contoh 62812xxxxxxx</label><input id="sWa" class="inp" inputmode="tel" maxlength="16"></div>
-        <div><label class="lbl" for="sFoot">Catatan footer</label><input id="sFoot" class="inp" maxlength="190"></div>
-        <div><label class="lbl">Logo (JPG/PNG/WEBP, maks 5 MB)</label>
-          <div class="flex items-center gap-3"><img id="sLogo" class="w-16 h-16 object-contain rounded-xl bg-white hidden" alt="Logo">
-            <input id="sFile" type="file" accept="image/jpeg,image/png,image/webp" class="text-sm"><button id="sRm" class="btnr hidden">Hapus logo</button></div></div>
-        <div class="flex justify-end"><button id="sSave" class="btn">Simpan pengaturan</button></div>
-      </div></details>
+    <a href="settings.html" class="btn2 justify-self-start">Pengaturan toko: nama, logo, WhatsApp, alamat, footer →</a>
   </div>
 
   <div id="bar" class="sticky bottom-2 z-20 card p-3 flex flex-wrap items-center gap-2 shadow-xl">
@@ -94,7 +85,7 @@
 </main>
 
 <script type="module">
-import { requireLogin, nav, get, post, $, rp, esc, toast, fmtDT, openModal, closeModal, toBase64 } from './admin.js';
+import { requireLogin, nav, get, post, $, rp, esc, toast, fmtDT, openModal, closeModal } from './admin.js';
 import { loadData, dayKey, STATUS } from './stats.js';
 requireLogin(); nav('print');
 
@@ -131,7 +122,8 @@ function invoice(o) {
     <div class="kv"><span>Tanggal</span><span>${fmtDT(o.created_at)}</span></div>
     <div class="kv"><span>Customer</span><b>${esc(o.name)}</b></div>
     <div class="kv"><span>WhatsApp</span><span>${esc(o.whatsapp)}</span></div>
-    <div class="kv"><span>Status</span><b>${esc(o.status)}</b></div><hr>
+    <div class="kv"><span>Status</span><b>${esc(o.status)}</b></div>
+    <div class="kv"><span>Pembayaran</span><b>${esc(o.payment_method || '-')}</b></div><div class="kv"><span>Status Bayar</span><b>${esc(o.payment_status || 'Belum Bayar')}</b></div><hr>
     ${its.map(i => `<div class="it"><div class="nm">${esc(i.product_name)}</div><div class="kv"><span>${esc(i.qty)} × ${rp(i.price)}</span><span>${rp(i.subtotal)}</span></div></div>`).join('')}
     <hr><div class="kv tot"><span>TOTAL</span><span>${rp(o.total)}</span></div>
     ${o.notes ? `<div class="nt"><b>Catatan:</b> ${esc(o.notes)}</div>` : ''}
@@ -145,10 +137,11 @@ function label(o) {
     <div class="l-name">${esc(o.name)}</div>
     <div class="l-wa">${esc(o.whatsapp)}</div>
     <div class="l-date">${pk ? 'AMBIL / KIRIM: ' + fmtP(pk) : 'TGL ORDER: ' + fmtD(o.created_at)}</div>
+    <div class="l-pay">BAYAR: ${esc(o.payment_method || '-')} · ${esc(String(o.payment_status || 'Belum Bayar').toUpperCase())}</div>
     <div class="l-items">${its.map(i => `<div>${esc(i.qty)}x ${esc(i.product_name)}</div>`).join('')}</div>
     ${o.notes ? `<div class="l-note"><b>CATATAN:</b> ${esc(o.notes)}</div>` : ''}
     <div class="l-st">${esc(String(o.status).toUpperCase())}</div>
-    <div class="l-shop">${esc(shop())}</div></section>`;
+    <div class="l-shop">${esc(shop())}${S.admin_wa ? ' · WA ' + esc(S.admin_wa) : ''}</div></section>`;
 }
 
 function prod(list) {
@@ -240,30 +233,6 @@ $('#bPickup').onclick = () => {
   };
 };
 
-/* ---------- Pengaturan cetak (sheet Settings) ---------- */
-function fillSettings() {
-  $('#sName').value = S.business_name || ''; $('#sAddr').value = S.address || ''; $('#sWa').value = S.admin_wa || ''; $('#sFoot').value = S.footer_note || '';
-  $('#sLogo').src = S.logo_url || ''; $('#sLogo').classList.toggle('hidden', !S.logo_url); $('#sRm').classList.toggle('hidden', !S.logo_url);
-}
-$('#sFile').onchange = (e) => {
-  const x = e.target.files[0]; if (!x) return;
-  if (!/^image\/(jpeg|png|webp)$/.test(x.type) || x.size > 5 * 1024 * 1024) { e.target.value = ''; return toast('Logo harus JPG/PNG/WEBP, maks 5 MB', true); }
-  logoFile = x; logoRemoved = false; $('#sLogo').src = URL.createObjectURL(x); $('#sLogo').classList.remove('hidden');
-};
-$('#sRm').onclick = () => { logoRemoved = true; logoFile = null; $('#sLogo').classList.add('hidden'); $('#sRm').classList.add('hidden'); };
-$('#sSave').onclick = async () => {
-  const wa = $('#sWa').value.replace(/\D/g, '').replace(/^0/, '62');
-  if (!/^62\d{8,13}$/.test(wa)) return toast('Nomor WhatsApp tidak valid (contoh 62812xxxxxxx)', true);
-  $('#sSave').disabled = true;
-  try {
-    let logo_url = logoRemoved ? '' : (S.logo_url || '');
-    if (logoFile) logo_url = (await post({ action: 'uploadImage', image: await toBase64(logoFile, 600), mime: 'image/jpeg', filename: 'logo.jpg' })).url;
-    const vals = { business_name: $('#sName').value.trim() || 'Nael Food', address: $('#sAddr').value.trim(), admin_wa: wa, footer_note: $('#sFoot').value.trim(), logo_url };
-    for (const [key, value] of Object.entries(vals)) await post({ action: 'saveSetting', key, value });
-    Object.assign(S, vals); logoFile = null; logoRemoved = false; fillSettings(); toast('Pengaturan cetak disimpan'); schedule();
-  } catch (x) { toast(x.message, true); } finally { $('#sSave').disabled = false; }
-};
-
 /* ---------- Init ---------- */
 try {
   $('#st').innerHTML = [['active', 'Semua (tanpa Dibatalkan)'], ['', 'Semua termasuk Dibatalkan'], ...STATUS.map(s => [s, s])].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
@@ -273,6 +242,6 @@ try {
   const [{ orders: o, items }, settings] = await Promise.all([loadData(), get('settings')]);
   orders = o.reverse(); S = settings;
   items.forEach(i => (byOrder[i.order_id] ||= []).push(i));
-  drawTabs(); fillSettings(); refresh();
+  drawTabs(); refresh();
 } catch (e) { toast(e.message, true); }
 </script></body></html>
