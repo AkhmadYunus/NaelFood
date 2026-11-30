@@ -6,13 +6,20 @@
 <style>
 /* ===== Dokumen cetak (selalu putih/hitam, termasuk saat dark mode) ===== */
 #printRoot{overflow-x:auto;background:#d6d3d1;border-radius:1rem;padding:12px}
-.doc{background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;font-size:calc(var(--s,1)*var(--base,12px));line-height:1.25;
-  margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.25);break-after:page;page-break-after:always;overflow-wrap:anywhere}
+/* --- Dimensi tiap ukuran kertas (class sz-* dipasang di #printRoot) ---
+   Lebar/tinggi dokumen sengaja 1-1,5 mm lebih kecil dari kertas: jika lebih besar, browser memperkecil isi (auto-scale)
+   atau menambah halaman kosong. Semua satuan mm, tanpa zoom/transform, sehingga ukuran fisik = ukuran kertas. */
+.sz-57x50{--w:56mm;--h:48.5mm;--pad:1.5mm;--base:9.5px}
+.sz-80x50{--w:79mm;--h:48.5mm;--pad:2mm;--base:11px}
+.sz-80x80{--w:79mm;--h:78.5mm;--pad:2.5mm;--base:12px}
+.sz-4x6{--w:99mm;--h:148.5mm;--pad:4mm;--base:12px}
+.sz-a4{--w:190mm;--h:auto;--pad:6mm;--base:14px}
+.sz-a4.lbl-a4{--w:99mm;--h:148.5mm;--pad:4mm}          /* label di A4 = label 100 x 150 mm di pojok kiri atas */
+.doc{background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;width:var(--w);padding:var(--pad);
+  font-size:calc(var(--s,1)*var(--base));line-height:1.25;margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.25);
+  break-after:page;page-break-after:always;overflow-wrap:anywhere}
 .doc:last-child{break-after:auto;page-break-after:auto}      /* tidak ada halaman/label kosong di akhir */
-.p46 .doc{width:99mm;padding:4mm}   /* toleransi 1mm: pembulatan ukuran kertas browser tidak memunculkan halaman kosong */
-.pa4 .doc{width:190mm;padding:6mm}
-.pa4 .inv,.pa4 .prod{--base:14px}
-.pa4 .label{margin-left:0}
+.lbl-a4 .doc{margin-left:0}
 .doc .sm{font-size:.85em}
 .doc hr{border:0;border-top:1px dashed #000;margin:.5em 0}
 .kv{display:flex;justify-content:space-between;gap:.6em}
@@ -24,8 +31,9 @@
 .tot{font-size:1.25em;font-weight:800}
 .nt{margin-top:.5em;border:1px solid #000;padding:.35em}
 .ft{text-align:center;margin-top:.8em}
-/* Label packing: huruf besar agar terbaca dari jauh */
-.label{--base:14px;display:flex;flex-direction:column;gap:.45em}
+/* --- Label packing 100 x 150 & A4: huruf besar agar terbaca dari jauh --- */
+.label{display:flex;flex-direction:column;gap:.45em}
+.sz-4x6 .label,.lbl-a4 .label{--base:14px}
 .l-id{font-size:1.3em;font-weight:800}
 .l-name{font-size:2.1em;font-weight:900;text-transform:uppercase;line-height:1.05}
 .l-wa{font-size:1.5em;font-weight:800}
@@ -35,27 +43,64 @@
 .l-note{font-size:1.15em;border:2px dashed #000;padding:.3em}
 .l-st{border:3px solid #000;text-align:center;font-size:1.7em;font-weight:900;padding:.15em}
 .l-shop{text-align:center;font-size:.8em}
-/* Rekap produksi */
+/* --- Rekap produksi --- */
 .prod .pr{display:flex;justify-content:space-between;gap:1em;font-size:1.35em;font-weight:800;padding:.25em 0;border-bottom:1px solid #000}
+
+/* ===== Ukuran thermal kecil (57x50, 80x50, 80x80): urutan field ringkas, ditentukan per ukuran ===== */
+.thermal-s .label{gap:.3em}
+.thermal-s .l-id{order:1;font-size:1.2em}
+.thermal-s .l-name{order:2;font-size:1.7em}
+.thermal-s .l-wa{order:3;font-size:1.2em}
+.thermal-s .l-items{order:4;font-size:1.3em;line-height:1.15}
+.thermal-s .l-note{order:5;font-size:1em;border-width:1px;padding:.2em}
+.thermal-s .l-pay{order:6;font-size:1.05em}
+.thermal-s .l-date{order:7;font-size:1em;border-width:1px 0;padding:.15em 0}
+.thermal-s .ps,.thermal-s .f-st,.thermal-s .f-shop{display:none}      /* kecil: hanya metode pembayaran, tanpa status & footer */
+.thermal-s .logo{max-height:8mm;max-width:16mm}
+.thermal-s .shop{font-size:1.3em}.thermal-s .ttl{margin:.15em 0}.thermal-s .it{margin:.2em 0}
+.thermal-s hr{margin:.3em 0}.thermal-s .ft{margin-top:.4em}.thermal-s .prod .pr{font-size:1.1em}
+/* 57 x 50 mm: paling ringkas = No. Order, Nama, Produk, Metode Pembayaran */
+.sz-57x50 .l-name{font-size:1.5em}
+.sz-57x50 .f-wa,.sz-57x50 .f-note,.sz-57x50 .f-date{display:none}
+/* 80 x 50 mm: + WhatsApp */
+.sz-80x50 .f-note,.sz-80x50 .f-date{display:none}
+/* 80 x 80 mm: + Catatan & Tanggal Pengambilan */
+.sz-80x80 .l-name{font-size:1.9em}
+/* struk pelanggan pada 57x50 & 80x50: hanya yang esensial */
+.sz-57x50 .opt,.sz-80x50 .opt{display:none}
+
+/* ===== Aturan khusus cetak (@media print), berbeda per ukuran ===== */
 @media print{
   html,body{background:#fff!important;color:#000!important;margin:0!important;padding:0!important;min-height:0!important}   /* buang margin bawaan & padding bawah dari style.css */
   body>header,body>div.fixed,#ui,#bar,.noprint{display:none!important}
   main{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
   #printRoot{background:none!important;padding:0!important;overflow:visible!important;border-radius:0!important}
   .doc{box-shadow:none!important;margin:0 auto!important}
-  .pa4 .inv,.pa4 .prod{padding:0!important}
+  .lbl-a4 .doc{margin-left:0!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* 57 x 50 mm: area cetak printer 58 mm hanya ±48 mm, jadi tepi dibuat tipis; teks ditebalkan agar tidak pudar di 203 dpi */
+  .sz-57x50 .doc{padding:1mm 1.5mm!important;font-weight:600}
+  /* 80 x 50 mm */
+  .sz-80x50 .doc{padding:1.5mm 2mm!important;font-weight:600}
+  /* 80 x 80 mm */
+  .sz-80x80 .doc{padding:2mm 2.5mm!important}
+  /* 100 x 150 mm: seperti semula */
+  .sz-4x6 .doc{padding:4mm!important}
+  /* A4: margin kertas 10 mm sudah diatur @page, jadi struk/rekap tanpa padding tambahan */
+  .sz-a4 .inv,.sz-a4 .prod{padding:0!important}
 }
 </style></head>
 <body class="bg-stone-100 text-stone-900 dark:bg-neutral-900 dark:text-stone-100 min-h-screen">
 <main class="max-w-5xl mx-auto p-4 grid gap-4">
   <div id="ui" class="grid gap-4">
-    <h1 class="text-xl font-extrabold">Cetak Invoice, Label & Produksi</h1>
+    <h1 class="text-xl font-extrabold">Cetak Label, Struk & Produksi</h1>
 
     <section class="card p-4 grid gap-3">
       <div id="tabs" class="flex flex-wrap gap-2"></div>
       <div class="grid sm:grid-cols-2 gap-2">
-        <div><label class="lbl" for="paper">Ukuran kertas</label><select id="paper" class="inp"><option value="4x6">Label thermal 4 × 6 inci (100 × 150 mm)</option><option value="a4">A4 (printer biasa)</option></select></div>
+        <div><label class="lbl" for="paper">Ukuran kertas</label><select id="paper" class="inp"><option value="57x50">Thermal 57 × 50 mm</option><option value="80x50">Thermal 80 × 50 mm</option><option value="80x80">Thermal 80 × 80 mm</option>
+          <option value="4x6">Thermal Label 100 × 150 mm</option><option value="a4">A4 (printer biasa)</option></select>
+        <p class="text-xs text-stone-500 mt-1">Default diatur di Pengaturan. Di dialog cetak pilih Skala 100% (Actual size) dan Margin: Tidak ada.</p></div>
         <div><label class="lbl" for="basis">Filter tanggal berdasarkan</label><select id="basis" class="inp"><option value="order">Tanggal order</option><option value="pickup">Tanggal pengambilan (kosong = tanggal order)</option></select></div>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -81,7 +126,8 @@
     <button id="bPickup" class="btn2">Atur tgl pengambilan</button><button id="bPdf" class="btn2">Export PDF</button><button id="bPrint" class="btn">Cetak</button>
   </div>
   <h2 class="noprint font-bold">Preview</h2>
-  <div id="printRoot" class="p46"></div>
+  <p id="pvInfo" class="noprint text-xs text-stone-500 -mt-2"></p>
+  <div id="printRoot" class="sz-4x6"></div>
 </main>
 
 <script type="module">
@@ -89,9 +135,17 @@ import { requireLogin, nav, get, post, $, rp, esc, toast, fmtDT, openModal, clos
 import { loadData, dayKey, STATUS } from './stats.js';
 requireLogin(); nav('print');
 
-const PREF = 'nael_print_prefs', MODES = [['invoice', 'Invoice'], ['label', 'Label Packing'], ['prod', 'Produksi']];
-let prefs = { mode: 'invoice', paper: '4x6' };
-try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF))); } catch {}
+const PREF = 'nael_print_prefs', MODES = [['label', 'Print Packing Label'], ['invoice', 'Print Customer Receipt'], ['prod', 'Print Produksi']];
+// Ukuran kertas bawaan = "Ukuran Printer Default" di Pengaturan (dimuat saat init). Yang disimpan di browser hanya mode terakhir.
+const SIZES = {
+  '57x50': { name: 'Thermal 57 × 50 mm', page: '57mm 50mm', small: true },
+  '80x50': { name: 'Thermal 80 × 50 mm', page: '80mm 50mm', small: true },
+  '80x80': { name: 'Thermal 80 × 80 mm', page: '80mm 80mm', small: true },
+  '4x6':   { name: 'Thermal Label 100 × 150 mm', page: '100mm 150mm' },
+  'a4':    { name: 'A4', page: 'A4' },
+};
+let prefs = { mode: 'label', paper: '4x6' };
+try { const m = JSON.parse(localStorage.getItem(PREF)); if (m && ['label', 'invoice', 'prod'].includes(m.mode)) prefs.mode = m.mode; } catch {}
 let orders = [], byOrder = {}, S = {}, logoFile = null, logoRemoved = false;
 const sel = new Set(), pinned = new Set();
 
@@ -111,23 +165,23 @@ function filtered() {
 const target = () => (sel.size ? orders.filter(o => sel.has(o.order_id)) : filtered()).sort((a, b) => String(a.order_id).localeCompare(String(b.order_id)));
 
 /* ---------- Template dokumen ---------- */
-const logo = () => S.logo_url ? `<img class="logo" src="${esc(S.logo_url)}" alt="">` : '';
+const logo = () => S.logo_url ? `<img class="logo opt" src="${esc(S.logo_url)}" alt="">` : '';
 
 function invoice(o) {
   const its = byOrder[o.order_id] || [];
-  return `<section class="doc inv" ${prefs.paper === '4x6' ? 'data-fit' : ''}>
-    <div class="hd">${logo()}<div><div class="shop">${esc(shop())}</div>${S.address ? `<div class="sm">${esc(S.address)}</div>` : ''}${S.admin_wa ? `<div class="sm">WA: ${esc(S.admin_wa)}</div>` : ''}</div></div>
+  return `<section class="doc inv" ${prefs.paper !== 'a4' ? 'data-fit' : ''}>
+    <div class="hd">${logo()}<div><div class="shop">${esc(shop())}</div>${S.address ? `<div class="sm opt">${esc(S.address)}</div>` : ''}${S.admin_wa ? `<div class="sm opt">WA: ${esc(S.admin_wa)}</div>` : ''}</div></div>
     <div class="ttl">INVOICE</div>
     <div class="kv"><span>No. Order</span><b>${esc(o.order_id)}</b></div>
     <div class="kv"><span>Tanggal</span><span>${fmtDT(o.created_at)}</span></div>
     <div class="kv"><span>Customer</span><b>${esc(o.name)}</b></div>
-    <div class="kv"><span>WhatsApp</span><span>${esc(o.whatsapp)}</span></div>
-    <div class="kv"><span>Status</span><b>${esc(o.status)}</b></div>
+    <div class="kv opt"><span>WhatsApp</span><span>${esc(o.whatsapp)}</span></div>
+    <div class="kv opt"><span>Status</span><b>${esc(o.status)}</b></div>
     <div class="kv"><span>Pembayaran</span><b>${esc(o.payment_method || '-')}</b></div><div class="kv"><span>Status Bayar</span><b>${esc(o.payment_status || 'Belum Bayar')}</b></div><hr>
     ${its.map(i => `<div class="it"><div class="nm">${esc(i.product_name)}</div><div class="kv"><span>${esc(i.qty)} × ${rp(i.price)}</span><span>${rp(i.subtotal)}</span></div></div>`).join('')}
     <hr><div class="kv tot"><span>TOTAL</span><span>${rp(o.total)}</span></div>
     ${o.notes ? `<div class="nt"><b>Catatan:</b> ${esc(o.notes)}</div>` : ''}
-    <div class="ft">Terima kasih telah melakukan pemesanan.${S.footer_note ? `<div class="sm">${esc(S.footer_note)}</div>` : ''}</div></section>`;
+    <div class="ft">Terima kasih telah melakukan pemesanan.${S.footer_note ? `<div class="sm opt">${esc(S.footer_note)}</div>` : ''}</div></section>`;
 }
 
 function label(o) {
@@ -135,13 +189,13 @@ function label(o) {
   return `<section class="doc label" data-fit>
     <div class="l-id">${esc(o.order_id)}</div>
     <div class="l-name">${esc(o.name)}</div>
-    <div class="l-wa">${esc(o.whatsapp)}</div>
-    <div class="l-date">${pk ? 'AMBIL / KIRIM: ' + fmtP(pk) : 'TGL ORDER: ' + fmtD(o.created_at)}</div>
-    <div class="l-pay">BAYAR: ${esc(o.payment_method || '-')} · ${esc(String(o.payment_status || 'Belum Bayar').toUpperCase())}</div>
+    <div class="l-wa f-wa">${esc(o.whatsapp)}</div>
+    <div class="l-date f-date">${pk ? 'AMBIL / KIRIM: ' + fmtP(pk) : 'TGL ORDER: ' + fmtD(o.created_at)}</div>
+    <div class="l-pay">BAYAR: ${esc(o.payment_method || '-')}<span class="ps"> · ${esc(String(o.payment_status || 'Belum Bayar').toUpperCase())}</span></div>
     <div class="l-items">${its.map(i => `<div>${esc(i.qty)}x ${esc(i.product_name)}</div>`).join('')}</div>
-    ${o.notes ? `<div class="l-note"><b>CATATAN:</b> ${esc(o.notes)}</div>` : ''}
-    <div class="l-st">${esc(String(o.status).toUpperCase())}</div>
-    <div class="l-shop">${esc(shop())}${S.admin_wa ? ' · WA ' + esc(S.admin_wa) : ''}</div></section>`;
+    ${o.notes ? `<div class="l-note f-note"><b>CATATAN:</b> ${esc(o.notes)}</div>` : ''}
+    <div class="l-st f-st">${esc(String(o.status).toUpperCase())}</div>
+    <div class="l-shop f-shop">${esc(shop())}${S.admin_wa ? ' · WA ' + esc(S.admin_wa) : ''}</div></section>`;
 }
 
 function prod(list) {
@@ -160,19 +214,26 @@ function prod(list) {
 
 /* ---------- Auto-fit: kecilkan huruf bertahap agar muat 1 lembar; jika tetap tidak muat, lembar memanjang ---------- */
 function fit(root) {
+  const H = getComputedStyle(root).getPropertyValue('--h').trim();      // tinggi dokumen untuk ukuran terpilih
+  if (!H || H === 'auto') return;                                       // A4: tinggi bebas
+  const minS = parseFloat(H) < 60 ? 0.85 : 0.72;                        // label pendek: huruf tidak boleh terlalu kecil
   root.querySelectorAll('[data-fit]').forEach(el => {
-    let s = 1; el.style.height = '148.5mm'; el.style.overflow = 'hidden'; el.style.setProperty('--s', 1);
-    while (el.scrollHeight > el.clientHeight + 1 && s > 0.72) { s = +(s - 0.04).toFixed(2); el.style.setProperty('--s', s); }
-    if (el.scrollHeight > el.clientHeight + 1) { el.style.height = 'auto'; el.style.minHeight = '148.5mm'; el.style.overflow = 'visible'; }
+    let s = 1; el.style.height = H; el.style.overflow = 'hidden'; el.style.setProperty('--s', 1);
+    while (el.scrollHeight > el.clientHeight + 1 && s > minS) { s = +(s - 0.04).toFixed(2); el.style.setProperty('--s', s); }
+    if (el.scrollHeight > el.clientHeight + 1) { el.style.height = 'auto'; el.style.minHeight = H; el.style.overflow = 'visible'; }
   });
 }
 const imagesReady = (root) => Promise.all([...root.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
 
 async function render() {
   const list = target(), root = $('#printRoot');
-  root.className = prefs.paper === 'a4' ? 'pa4' : 'p46';
-  $('#pageStyle').textContent = prefs.paper === 'a4' ? '@page{size:A4;margin:10mm}' : '@page{size:100mm 150mm;margin:0}';
-  const unit = { invoice: 'invoice', label: 'label', prod: 'rekap produksi' }[prefs.mode];
+  const sz = SIZES[prefs.paper];
+  root.className = `sz-${prefs.paper}` + (sz.small ? ' thermal-s' : '') + (prefs.paper === 'a4' && prefs.mode === 'label' ? ' lbl-a4' : '');
+  // @page = ukuran kertas persis, margin 0 (thermal). Tidak ada zoom/transform di dokumen, jadi tidak ada penskalaan otomatis.
+  $('#pageStyle').textContent = prefs.paper === 'a4' ? '@page{size:A4;margin:10mm}' : `@page{size:${sz.page};margin:0}`;
+  $('#pvInfo').textContent = `Pratinjau mengikuti ukuran kertas: ${sz.name}.` + (prefs.mode !== 'label' && ['57x50', '80x50'].includes(prefs.paper)
+    ? ' Struk dan rekap produksi lebih cocok di 80 × 80, 100 × 150, atau A4; pada ukuran ini isi yang panjang berlanjut ke lembar berikutnya.' : '');
+  const unit = { invoice: 'struk', label: 'label packing', prod: 'rekap produksi' }[prefs.mode];
   $('#count').textContent = list.length ? (prefs.mode === 'prod' ? `Rekap dari ${list.length} order` : `${list.length} ${unit} akan dicetak`) + (sel.size ? ' (terpilih)' : ' (sesuai filter)') : 'Tidak ada order';
   if (!list.length) { root.innerHTML = '<p class="p-6 text-center">Tidak ada order untuk dicetak.</p>'; return; }
   root.innerHTML = prefs.mode === 'prod' ? prod(list) : list.map(prefs.mode === 'label' ? label : invoice).join('');
@@ -198,8 +259,8 @@ function drawList() {
 const refresh = () => { drawList(); schedule(); };
 
 $('#tabs').onclick = (e) => { const b = e.target.closest('[data-mode]'); if (b) { prefs.mode = b.dataset.mode; save(); drawTabs(); schedule(); } };
-const save = () => localStorage.setItem(PREF, JSON.stringify(prefs));
-$('#paper').onchange = (e) => { prefs.paper = e.target.value; save(); schedule(); };
+const save = () => localStorage.setItem(PREF, JSON.stringify({ mode: prefs.mode }));
+$('#paper').onchange = (e) => { prefs.paper = e.target.value; schedule(); };
 ['#q', '#st', '#basis', '#from', '#to'].forEach(s => $(s).addEventListener('input', refresh));
 $('#list').addEventListener('change', (e) => { const id = e.target.dataset.sel; if (id) { e.target.checked ? sel.add(id) : sel.delete(id); refresh(); } });
 $('#all').onchange = (e) => { filtered().forEach(o => e.target.checked ? sel.add(o.order_id) : sel.delete(o.order_id)); refresh(); };
@@ -210,7 +271,7 @@ async function doPrint(isPdf) {
   const list = target(); if (!list.length) return toast('Tidak ada order untuk dicetak', true);
   if (prefs.mode !== 'prod' && list.length > 50 && !confirm(`Cetak ${list.length} lembar sekaligus?`)) return;
   clearTimeout(timer); await render();
-  const old = document.title, name = { invoice: 'Invoice', label: 'Label-Packing', prod: 'Produksi' }[prefs.mode] + '-' + dayKey(new Date());
+  const old = document.title, name = { invoice: 'Struk', label: 'Label-Packing', prod: 'Produksi' }[prefs.mode] + '-' + prefs.paper + '-' + dayKey(new Date());
   document.title = name;                                        // nama file default saat disimpan sebagai PDF
   addEventListener('afterprint', () => { document.title = old; }, { once: true });
   if (isPdf) toast('Pilih "Simpan sebagai PDF" pada tujuan printer');
@@ -241,6 +302,7 @@ try {
   if (pre) { prefs.mode = pre.mode || prefs.mode; pre.ids.forEach(id => { sel.add(id); pinned.add(id); }); $('#st').value = ''; }
   const [{ orders: o, items }, settings] = await Promise.all([loadData(), get('settings')]);
   orders = o.reverse(); S = settings;
+  prefs.paper = SIZES[S.default_paper] ? S.default_paper : '4x6'; $('#paper').value = prefs.paper;   // Ukuran Printer Default
   items.forEach(i => (byOrder[i.order_id] ||= []).push(i));
   drawTabs(); refresh();
 } catch (e) { toast(e.message, true); }

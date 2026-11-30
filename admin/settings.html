@@ -9,6 +9,9 @@
     <h2 class="font-bold">Informasi toko</h2>
     <div><label class="lbl" for="sName">Nama toko</label><input id="sName" class="inp" maxlength="60"></div>
     <div><label class="lbl" for="sAddr">Alamat</label><input id="sAddr" class="inp" maxlength="200"></div>
+    <div><label class="lbl" for="sPaper">Ukuran printer default (dipakai otomatis saat halaman Cetak dibuka)</label><select id="sPaper" class="inp">
+      <option value="57x50">Thermal 57 × 50 mm</option><option value="80x50">Thermal 80 × 50 mm</option><option value="80x80">Thermal 80 × 80 mm</option>
+      <option value="4x6">Thermal Label 100 × 150 mm</option><option value="a4">A4</option></select></div>
     <div><label class="lbl" for="sFoot">Footer invoice</label><input id="sFoot" class="inp" maxlength="200"></div>
     <div><label class="lbl">Logo (JPG/PNG/WEBP, maks 5 MB)</label>
       <div class="flex items-center gap-3"><img id="logoImg" class="w-16 h-16 object-contain rounded-xl bg-white hidden" alt="Logo"><input id="logoFile" type="file" accept="image/jpeg,image/png,image/webp" class="text-sm"><button id="logoRm" class="btnr hidden">Hapus</button></div></div>
@@ -33,7 +36,7 @@ let S = {}; const files = {}, removed = {};
 
 function fill() {
   $('#sName').value = S.business_name || ''; $('#sAddr').value = S.address || ''; $('#sFoot').value = S.footer_note || '';
-  $('#sAdmin').value = S.admin_name || ''; $('#sWa').value = S.admin_wa || ''; $('#sBank').value = S.bank_info || '';
+  $('#sAdmin').value = S.admin_name || ''; $('#sPaper').value = S.default_paper || '4x6'; $('#sWa').value = S.admin_wa || ''; $('#sBank').value = S.bank_info || '';
   KINDS.forEach(k => { const u = S[k + '_url']; $('#' + k + 'Img').src = u || ''; $('#' + k + 'Img').classList.toggle('hidden', !u); $('#' + k + 'Rm').classList.toggle('hidden', !u); });
   $('#waTest').classList.toggle('hidden', !S.admin_wa); $('#waTest').href = 'https://wa.me/' + (S.admin_wa || '');
   if (!isSuper) { ['sWa', 'sBank', 'qrisFile', 'qrisRm'].forEach(id => { $('#' + id).disabled = true; });
@@ -54,7 +57,7 @@ $('#save').onclick = async () => {
   $('#save').disabled = true;
   try {
     const up = async (k, max) => files[k] ? (await post({ action: 'uploadImage', image: await toBase64(files[k], max), mime: 'image/jpeg', filename: k + '.jpg' })).url : (removed[k] ? '' : S[k + '_url'] || '');
-    const vals = { business_name: $('#sName').value.trim() || 'Nael Food', address: $('#sAddr').value.trim(), footer_note: $('#sFoot').value.trim(), admin_name: $('#sAdmin').value.trim(), logo_url: await up('logo', 600) };
+    const vals = { business_name: $('#sName').value.trim() || 'Nael Food', address: $('#sAddr').value.trim(), footer_note: $('#sFoot').value.trim(), admin_name: $('#sAdmin').value.trim(), default_paper: $('#sPaper').value, logo_url: await up('logo', 600) };
     if (isSuper) Object.assign(vals, { admin_wa: wa, bank_info: $('#sBank').value.trim(), qris_url: await up('qris', 1200) });
     for (const [key, value] of Object.entries(vals)) await post({ action: 'saveSetting', key, value });
     Object.assign(S, vals); for (const k of KINDS) { delete files[k]; removed[k] = false; } fill(); toast('Pengaturan disimpan');
