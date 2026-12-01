@@ -18,3 +18,92 @@ body { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
 
 /* ---- Status PO ---- */
 .qbtn:disabled { background: #d6d3d1; color: #a8a29e; cursor: not-allowed; }
+
+/* ===================== UX Customer: lightbox, kartu pembayaran, halaman pesanan ===================== */
+.muted{color:#78716c}
+#toast{top:calc(1rem + env(safe-area-inset-top))!important}
+.pay-opt{display:flex;align-items:center;gap:.75rem;border:1.5px solid #e7e5e4;border-radius:1rem;padding:.75rem;transition:border-color .15s,background .15s}
+.pay-opt:has(input:checked){border-color:#FF7A00;background:#fff7ed}
+
+/* --- Lightbox (mirip Shopee/Tokopedia): swipe, panah, counter, thumbnail, zoom ringan --- */
+.lb{position:fixed;inset:0;z-index:70;background:#0c0a09;color:#fff;display:flex;flex-direction:column;animation:lbin .18s ease-out;touch-action:manipulation}
+@keyframes lbin{from{opacity:0}}
+.lb-top{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:calc(.6rem + env(safe-area-inset-top)) .9rem .6rem}
+.lb-x{width:2.6rem;height:2.6rem;border-radius:999px;background:rgba(255,255,255,.14);font-size:1.7rem;line-height:1}
+.lb-title{flex:1;min-width:0;text-align:center;font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-count{min-width:3rem;text-align:center;font-size:.8rem;font-weight:700;background:rgba(255,255,255,.14);border-radius:999px;padding:.3rem .7rem}
+.lb-count:empty{visibility:hidden}
+.lb-wrap{position:relative;flex:1;min-height:0;display:flex}
+.lb-stage{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.lb-stage::-webkit-scrollbar{display:none}
+.lb-stage.zoomed{overflow:hidden}
+.lb-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;overflow:hidden;min-width:0}
+.lb-slide img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;cursor:zoom-in}
+.lb-stage.zoomed .lb-slide img{touch-action:none;cursor:grab}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:2.8rem;height:2.8rem;border-radius:999px;background:rgba(255,255,255,.2);font-size:1.8rem;line-height:1;display:grid;place-items:center;padding-bottom:.2rem}
+.lb-nav:hover{background:rgba(255,255,255,.35)}.lb-nav.prev{left:.8rem}.lb-nav.next{right:.8rem}
+@media (hover:none){.lb-nav{display:none}}                 /* layar sentuh: cukup swipe */
+.lb-hint{position:absolute;left:50%;bottom:.7rem;transform:translateX(-50%);font-size:.75rem;background:rgba(0,0,0,.6);padding:.3rem .8rem;border-radius:999px;pointer-events:none;animation:lbhint 3.2s forwards}
+@keyframes lbhint{0%,70%{opacity:1}100%{opacity:0}}
+.lb-thumbs{display:flex;gap:.5rem;overflow-x:auto;padding:.7rem .9rem calc(.8rem + env(safe-area-inset-bottom));scrollbar-width:none}
+.lb-thumbs>:first-child{margin-left:auto}.lb-thumbs>:last-child{margin-right:auto}
+.lb-th{flex:0 0 3.5rem;height:3.5rem;border-radius:.7rem;overflow:hidden;border:2px solid transparent;opacity:.55;transition:opacity .15s,border-color .15s}
+.lb-th img{width:100%;height:100%;object-fit:cover}.lb-th.on{border-color:#FF7A00;opacity:1}
+
+/* --- Halaman pesanan diterima / pembayaran (gaya e-wallet) --- */
+.pp{position:fixed;inset:0;z-index:45;background:#f5f5f4;display:flex;flex-direction:column;animation:ppin .25s ease-out}
+@keyframes ppin{from{transform:translateY(24px);opacity:0}}
+.pp-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.pp-in{max-width:32rem;margin:0 auto;padding:0 1rem 1.5rem}
+.pp-head{background:linear-gradient(160deg,#FF7A00,#ff9d3d);color:#fff;text-align:center;padding:calc(1.8rem + env(safe-area-inset-top)) 1rem 4.2rem;border-radius:0 0 2rem 2rem}
+.pp-check{width:4rem;height:4rem;border-radius:999px;background:#fff;color:#16a34a;display:grid;place-items:center;margin:0 auto .8rem;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.pp-title{font-size:1.35rem;font-weight:800}.pp-sub{font-size:.85rem;opacity:.9;margin-top:.15rem}
+.pp-order{margin-top:.9rem;display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.2);border-radius:999px;padding:.45rem .9rem;font-size:.9rem}
+.pp-order small{opacity:.85;font-size:.7rem;display:block;line-height:1}
+.pp-card{background:#fff;border-radius:1.25rem;box-shadow:0 4px 18px rgba(0,0,0,.07);padding:1rem;margin-top:.9rem}
+.pp-first{margin-top:-2.8rem;position:relative}
+.pp-h{font-weight:800;font-size:.95rem;margin-bottom:.5rem}
+.pp-row{display:flex;justify-content:space-between;gap:.75rem;font-size:.9rem;padding:.3rem 0}
+.pp-total{border-top:1px dashed #d6d3d1;margin-top:.4rem;padding-top:.6rem;font-weight:800}
+.pp-method{display:flex;align-items:center;gap:.7rem}
+.pp-mi{width:2.6rem;height:2.6rem;border-radius:.8rem;background:#fff7ed;display:grid;place-items:center;flex:0 0 auto}
+.chip{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:.2rem .65rem;background:#fef3c7;color:#b45309}
+.pp-amt-box{background:#fff7ed;border-radius:1rem;padding:.8rem 1rem;text-align:center}
+.pp-amt{font-size:1.7rem;font-weight:800;color:#FF7A00;line-height:1.2}
+.pp-steps{margin:.8rem 0 0 1.2rem;font-size:.85rem;color:#57534e;list-style:decimal;display:grid;gap:.25rem}
+.pp-bar{background:#fff;box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom));display:grid;gap:.4rem}
+.pp-bar>*{max-width:32rem;width:100%;margin:0 auto}
+.btn-wa{background:#16a34a;color:#fff;font-weight:800;border-radius:1rem;padding:.9rem;text-align:center;display:block}
+.btn-ghost{color:#78716c;font-weight:600;padding:.4rem;text-align:center}
+/* kartu rekening */
+.bank-card{border-radius:1.1rem;padding:1rem;background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fed7aa;margin-top:.7rem;box-shadow:0 3px 10px rgba(255,122,0,.08)}
+.bank-top{display:flex;align-items:center;gap:.65rem}
+.bank-logo{width:2.7rem;height:2.7rem;border-radius:.75rem;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.bank-logo img{max-width:80%;max-height:80%;object-fit:contain}
+.bank-name{font-weight:800}
+.bank-num{font-size:1.5rem;font-weight:800;letter-spacing:.06em;margin-top:.8rem;font-variant-numeric:tabular-nums;word-break:break-all}
+.bank-holder{font-size:.85rem;color:#78716c;margin-top:.1rem}
+.copy-btn{margin-top:.8rem;width:100%;background:#FF7A00;color:#fff;font-weight:700;border-radius:.9rem;padding:.75rem;transition:background .15s}
+.copy-btn.done{background:#16a34a}.copy-btn:disabled{opacity:.6}
+/* kartu QRIS */
+.qris-frame{background:#fff;border-radius:1.1rem;padding:.8rem;box-shadow:inset 0 0 0 1px #e7e5e4,0 4px 14px rgba(0,0,0,.06);margin:.8rem auto;width:min(100%,18rem)}
+.qris-frame img{width:100%;display:block;cursor:zoom-in}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.btn-row .copy-btn{margin-top:0}
+.btn-o{border:1.5px solid #FF7A00;color:#FF7A00;font-weight:700;border-radius:.9rem;padding:.7rem;background:transparent}
+@media (prefers-color-scheme: dark){
+  .pp{background:#171717}.pp-card{background:#262626;box-shadow:none}.pp-total{border-color:#404040}
+  .pp-mi,.pp-amt-box{background:#3a2a1a}.pp-steps{color:#d6d3d1}.pp-bar{background:#1f1f1f}
+  .bank-card{background:linear-gradient(135deg,#3a2a1a,#2f2318);border-color:#5b3d1f}.bank-holder,.muted{color:#a8a29e}
+  .pay-opt{border-color:#404040}.pay-opt:has(input:checked){background:#3a2a1a}.chip{background:#4a3410;color:#fbbf24}
+}
+@media (prefers-reduced-motion: reduce){.lb,.pp,.pp-check,.lb-hint{animation:none!important}}
+
+/* Kunci gaya tombol/tautan agar tidak bergantung pada reset Tailwind */
+.btn-wa{text-decoration:none}
+.btn-ghost,.pp-order,.lb-x,.lb-nav,.lb-th,.copy-btn{border:0;font-family:inherit}
+.btn-ghost{background:transparent;width:100%}
+.pp-order{color:#fff}
+.lb-x,.lb-nav{color:#fff;cursor:pointer}
+.btn-o,.copy-btn,.btn-ghost,.lb-th,.lb-x,.lb-nav,.pp-order{cursor:pointer}

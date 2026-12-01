@@ -22,7 +22,7 @@
     <div><label class="lbl" for="sAdmin">Nama admin (sapaan di pesan WhatsApp, mis. "Halo Kak …")</label><input id="sAdmin" class="inp" maxlength="40"></div>
     <div><label class="lbl" for="sWa">Nomor WhatsApp admin (62812xxxxxxx). Dipakai tombol WhatsApp pelanggan, invoice, dan label</label>
       <input id="sWa" class="inp" inputmode="tel" maxlength="16"><a id="waTest" target="_blank" rel="noopener" class="text-xs text-green-600 underline hidden">Tes nomor ini</a></div>
-    <div><label class="lbl" for="sBank">Info rekening untuk Transfer Bank (nama bank, nomor, atas nama). Kosong = opsi Transfer Bank disembunyikan</label><textarea id="sBank" class="inp" rows="3" maxlength="300"></textarea></div>
+    <div><label class="lbl" for="sBank">Rekening Transfer Bank: satu rekening per baris, mis. "BCA 2040445148 a.n Dhaifina". Beberapa rekening akan tampil sebagai kartu terpisah. Kosong = opsi Transfer Bank disembunyikan</label><textarea id="sBank" class="inp" rows="4" maxlength="300" placeholder="BCA 2040445148 a.n Dhaifina&#10;Mandiri 1234567890 a.n Dhaifina"></textarea></div>
     <div><label class="lbl">Gambar QRIS (kosong = opsi QRIS disembunyikan)</label>
       <div class="flex items-center gap-3"><img id="qrisImg" class="w-28 h-28 object-contain rounded-xl bg-white hidden" alt="QRIS"><input id="qrisFile" type="file" accept="image/jpeg,image/png,image/webp" class="text-sm"><button id="qrisRm" class="btnr hidden">Hapus</button></div></div>
   </section>

@@ -31,8 +31,10 @@ function renderProducts() {
       + (p.bestseller && open ? pill('Best Seller', 'bg-orange-100 text-orange-600') : '');
     const img = `<img src="${esc(imgs[0]) || PLACEHOLDER}" onerror="this.onerror=null;this.src='${PLACEHOLDER}'" alt="${esc(p.name)}" class="w-24 h-24 rounded-2xl object-cover" loading="lazy">`;
     // 1 foto: tampilan sama seperti sebelumnya. >1 foto: tap untuk membuka carousel
-    const media = imgs.length > 1
-      ? `<button data-act="gallery" data-id="${esc(p.id)}" class="relative shrink-0 self-start" aria-label="Lihat ${imgs.length} foto">${img}<span class="absolute bottom-1 right-1 text-[10px] bg-black/60 text-white rounded-full px-1.5">1/${imgs.length}</span></button>`
+    const zoomIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
+    // Semua foto dapat ditekan (1 foto = lightbox + zoom; >1 foto = carousel). Tanpa foto: placeholder, tidak bisa ditekan.
+    const media = imgs.length
+      ? `<button data-act="gallery" data-id="${esc(p.id)}" class="relative shrink-0 self-start" aria-label="Perbesar foto ${esc(p.name)}">${img}<span class="absolute bottom-1 right-1 text-[10px] bg-black/60 text-white rounded-full px-1.5 py-0.5 flex items-center gap-1">${imgs.length > 1 ? `1/${imgs.length}` : zoomIcon}</span></button>`
       : `<div class="shrink-0 self-start">${img}</div>`;
     const actions = open
       ? `<div class="flex items-center gap-2">${q ? `<button class="qbtn minus" data-act="dec" data-id="${esc(p.id)}" aria-label="Kurang">−</button><span class="w-5 text-center font-bold">${q}</span>` : ''}
@@ -49,27 +51,138 @@ function renderProducts() {
   renderBar();
 }
 
-/* ---------- Carousel foto (geser / tombol / thumbnail) ---------- */
-function openGallery(id) {
-  const p = products.find(x => x.id === id), imgs = gallery(p), o = document.createElement('div');
-  o.className = 'fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4';
-  o.innerHTML = `<button data-close class="absolute top-4 right-4 text-white text-4xl leading-none" aria-label="Tutup">×</button>
-    <div class="relative w-full max-w-md"><div id="gScroll" class="flex overflow-x-auto snap-x snap-mandatory rounded-2xl" style="scrollbar-width:none">
-      ${imgs.map(u => `<img src="${esc(u)}" class="w-full shrink-0 snap-center aspect-square object-cover" alt="${esc(p.name)}">`).join('')}</div>
-      <button data-nav="-1" class="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-10 h-10 text-xl" aria-label="Sebelumnya">‹</button>
-      <button data-nav="1" class="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-10 h-10 text-xl" aria-label="Berikutnya">›</button></div>
-    <div class="flex gap-2 mt-3 max-w-md overflow-x-auto">${imgs.map((u, i) => `<button data-i="${i}" class="shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 border-transparent"><img src="${esc(u)}" class="w-full h-full object-cover" alt=""></button>`).join('')}</div>
-    <p class="text-white/80 text-sm mt-2">${esc(p.name)}</p>`;
-  document.body.append(o);
-  const sc = o.querySelector('#gScroll'), th = [...o.querySelectorAll('[data-i]')];
-  const mark = () => { const i = Math.round(sc.scrollLeft / sc.clientWidth); th.forEach((t, k) => t.classList.toggle('border-orange-500', k === i)); };
-  sc.addEventListener('scroll', mark); mark();
-  o.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-i],[data-nav],[data-close]');
-    if (e.target === o || (t && 'close' in t.dataset)) return o.remove();
-    if (t?.dataset.i != null) sc.scrollTo({ left: t.dataset.i * sc.clientWidth, behavior: 'smooth' });
-    if (t?.dataset.nav) sc.scrollBy({ left: t.dataset.nav * sc.clientWidth, behavior: 'smooth' });
+/* ---------- Scroll lock (lightbox & halaman pembayaran) ---------- */
+let locks = 0;
+const lockScroll = () => { if (locks++ === 0) document.body.style.overflow = 'hidden'; };
+const unlockScroll = () => { locks = Math.max(0, locks - 1); if (!locks) document.body.style.overflow = ''; };
+
+/* ---------- Lightbox foto: fullscreen, swipe, panah (desktop), counter, thumbnail, zoom ringan ---------- */
+function openLightbox(images, start = 0, title = '') {
+  const imgs = images.filter(Boolean); if (!imgs.length) return;
+  const multi = imgs.length > 1, SC = 2.4, fb = `this.onerror=null;this.src='${PLACEHOLDER}'`;
+  const o = document.createElement('div');
+  o.className = 'lb'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', title || 'Foto');
+  o.innerHTML = `<div class="lb-top"><button class="lb-x" data-lb="close" aria-label="Tutup">×</button><div class="lb-title">${esc(title)}</div><span class="lb-count"></span></div>
+    <div class="lb-wrap"><div class="lb-stage">${imgs.map(u => `<div class="lb-slide"><img src="${esc(u)}" alt="${esc(title)}" draggable="false" onerror="${fb}"></div>`).join('')}</div>
+      ${multi ? '<button class="lb-nav prev" data-lb="prev" aria-label="Foto sebelumnya">‹</button><button class="lb-nav next" data-lb="next" aria-label="Foto berikutnya">›</button>' : ''}
+      <div class="lb-hint">Ketuk gambar untuk zoom</div></div>
+    ${multi ? `<div class="lb-thumbs">${imgs.map((u, i) => `<button class="lb-th" data-lb="go" data-i="${i}" aria-label="Foto ${i + 1}"><img src="${esc(u)}" alt="" onerror="${fb}"></button>`).join('')}</div>` : ''}`;
+  const stage = o.querySelector('.lb-stage'), count = o.querySelector('.lb-count'), ths = [...o.querySelectorAll('.lb-th')];
+  let idx = Math.min(Math.max(start, 0), imgs.length - 1), zoom = null, drag = null, closed = false;
+  const W = () => stage.clientWidth || 1;
+  const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+  const mark = () => {                                   // sinkronkan counter & thumbnail dengan posisi swipe
+    idx = Math.round(stage.scrollLeft / W());
+    if (!multi) return;
+    count.textContent = `${idx + 1}/${imgs.length}`; ths.forEach((t, k) => t.classList.toggle('on', k === idx));
+  };
+  const resetZoom = () => { if (!zoom) return; zoom.img.style.transform = ''; stage.classList.remove('zoomed'); zoom = null; };
+  const go = (i) => { resetZoom(); stage.scrollTo({ left: Math.min(Math.max(i, 0), imgs.length - 1) * W(), behavior: 'smooth' }); };
+  const paint = () => { zoom.img.style.transform = `translate(${zoom.tx}px,${zoom.ty}px) scale(${SC})`; };
+  function toggleZoom(img, cx, cy) {                     // zoom ke titik yang ditekan; tekan lagi untuk kembali
+    if (zoom) return resetZoom();
+    const r = img.getBoundingClientRect(), mx = r.width * (SC - 1) / 2, my = r.height * (SC - 1) / 2;
+    zoom = { img, mx, my, tx: clamp((cx - r.left - r.width / 2) * (1 - SC), mx), ty: clamp((cy - r.top - r.height / 2) * (1 - SC), my) };
+    stage.classList.add('zoomed'); img.style.transition = 'transform .2s'; paint();
+  }
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.tagName !== 'IMG') return;
+    drag = { img: e.target, x: e.clientX, y: e.clientY, moved: false, tx: zoom ? zoom.tx : 0, ty: zoom ? zoom.ty : 0 };
   });
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    if (zoom && drag.moved) { zoom.tx = clamp(drag.tx + dx, zoom.mx); zoom.ty = clamp(drag.ty + dy, zoom.my); zoom.img.style.transition = 'none'; paint(); }   // geser saat zoom
+  });
+  stage.addEventListener('pointerup', (e) => { if (drag && !drag.moved) toggleZoom(drag.img, e.clientX, e.clientY); drag = null; });
+  stage.addEventListener('pointercancel', () => { drag = null; });   // swipe sentuh diambil alih scroll: bukan "tap"
+  stage.addEventListener('scroll', mark, { passive: true });
+  const onKey = (e) => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') go(idx + 1); else if (e.key === 'ArrowLeft') go(idx - 1); };
+  const onResize = () => { resetZoom(); stage.scrollLeft = idx * W(); };
+  const onPop = () => close(true);                       // tombol Back HP menutup lightbox, bukan keluar halaman
+  function close(fromPop) {
+    if (closed) return; closed = true;
+    document.removeEventListener('keydown', onKey); window.removeEventListener('popstate', onPop); window.removeEventListener('resize', onResize);
+    o.remove(); unlockScroll();
+    if (fromPop !== true) history.back();
+  }
+  o.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-lb]');
+    if (t) { const a = t.dataset.lb; if (a === 'close') return close(); if (a === 'prev') return go(idx - 1); if (a === 'next') return go(idx + 1); if (a === 'go') return go(+t.dataset.i); }
+    else if (e.target.classList.contains('lb-slide') && !zoom) close();
+  });
+  document.body.append(o); lockScroll();
+  stage.scrollLeft = idx * W(); mark();
+  history.pushState({ lb: 1 }, '');
+  window.addEventListener('popstate', onPop); document.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
+  o.querySelector('.lb-x').focus();
+}
+function openGallery(id) { const p = products.find(x => x.id === id); if (p) openLightbox(gallery(p), 0, p.name); }
+
+/* ---------- Salin teks (nomor rekening, nomor order) ---------- */
+async function copyText(text, msg, btn) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch {                                               // fallback untuk browser lama / non-HTTPS
+    const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
+    try { ok = document.execCommand('copy'); } catch {} t.remove();
+  }
+  if (!ok) return toast('Gagal menyalin. Salin manual ya.');
+  toast(msg || 'Nomor rekening berhasil disalin');
+  if (btn?.classList.contains('copy-btn')) { const old = btn.innerHTML; btn.classList.add('done'); btn.textContent = 'Tersalin ✓'; setTimeout(() => { btn.innerHTML = old; btn.classList.remove('done'); }, 1800); }
+}
+
+/* ---------- Rekening bank: teks di Pengaturan -> kartu terpisah ---------- */
+// Format: satu rekening per baris, mis. "BCA 2040445148 a.n Dhaifina". Rekening multi-baris dipisah baris kosong.
+const NUM_RE = /(\d[\d\s.-]{4,}\d)/;
+function parseBanks(text) {
+  const raw = String(text || '').replace(/\r/g, '').trim(); if (!raw) return [];
+  let blocks = raw.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  if (blocks.length === 1) { const lines = raw.split('\n').map(l => l.trim()).filter(Boolean); if (lines.filter(l => NUM_RE.test(l)).length > 1) blocks = lines; }
+  return blocks.map(b => {
+    const flat = b.replace(/\s*\n\s*/g, ' ').trim(), m = flat.match(NUM_RE);
+    const number = m ? m[1].replace(/\D/g, '') : '';
+    if (number.length < 6) return { raw: b };           // tidak bisa dikenali: tampilkan apa adanya
+    const bank = flat.slice(0, m.index).replace(/\b(transfer|bank|rekening|rek|no|nomor|ke)\b\.?/gi, '').replace(/[:|–-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Bank';
+    const after = flat.slice(m.index + m[0].length).trim(), hm = after.match(/(?:a\.?\s?n\.?|atas\s+nama)\s*[:.]?\s*(.+)$/i);
+    return { bank, number, holder: (hm ? hm[1] : after.replace(/^[:|–\s-]+/, '')).trim() };
+  });
+}
+const GENERIC_BANK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FF7A00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg>';
+const BANK_SLUGS = ['bca', 'mandiri', 'bni', 'bri', 'maybank', 'cimb', 'permata', 'bsi', 'btn', 'danamon', 'jago', 'seabank'];
+const missingLogos = new Set();
+// Logo dicari di assets/banks/<bank>.svg lalu .png. Jika tidak ada -> ikon bank umum.
+function bankLogo(name) {
+  const n = String(name).toLowerCase().replace(/[^a-z]/g, ''), slug = BANK_SLUGS.find(k => n.includes(k));
+  return !slug || missingLogos.has(slug) ? GENERIC_BANK : `<img src="assets/banks/${slug}.svg" alt="${esc(name)}" data-logo="${slug}" data-try="svg">`;
+}
+document.addEventListener('error', (e) => {            // 'error' tidak bubble -> pakai capture
+  const im = e.target; if (!(im instanceof HTMLImageElement) || !im.dataset.logo) return;
+  if (im.dataset.try === 'svg') { im.dataset.try = 'png'; im.src = `assets/banks/${im.dataset.logo}.png`; }
+  else { missingLogos.add(im.dataset.logo); im.outerHTML = GENERIC_BANK; }
+}, true);
+function bankCard(a) {
+  if (!a.number) return `<div class="bank-card"><pre class="whitespace-pre-wrap font-semibold">${esc(a.raw)}</pre></div>`;
+  return `<div class="bank-card"><div class="bank-top"><div class="bank-logo">${bankLogo(a.bank)}</div><div class="bank-name">Transfer ${esc(a.bank)}</div></div>
+    <div class="bank-num">${esc(a.number)}</div>${a.holder ? `<div class="bank-holder">a.n ${esc(a.holder)}</div>` : ''}
+    <button class="copy-btn" data-act="copy" data-copy="${esc(a.number)}">Salin Nomor Rekening</button></div>`;
+}
+
+/* ---------- QRIS ---------- */
+function qrisCard(total) {
+  return `<div class="pp-amt-box"><div class="muted text-xs">Total pembayaran</div><div class="pp-amt">${rp(total)}</div></div>
+    <div class="qris-frame"><img src="${esc(settings.qris_url)}" alt="QRIS ${esc(settings.business_name || '')}" data-act="qris-zoom"></div>
+    <div class="btn-row"><button class="btn-o" data-act="qris-zoom">Perbesar QRIS</button><button class="copy-btn" data-act="qris-dl">Download QRIS</button></div>`;
+}
+async function downloadQris(btn) {
+  const old = btn.textContent; btn.textContent = 'Menyiapkan…'; btn.disabled = true;
+  try {
+    const blob = await (await fetch(settings.qris_url)).blob(), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'QRIS-' + String(settings.business_name || 'NaelFood').replace(/\W+/g, '-') + '.' + ((blob.type.split('/')[1] || 'jpg').split('+')[0].replace('jpeg', 'jpg'));
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('QRIS berhasil diunduh');
+  } catch { window.open(settings.qris_url, '_blank', 'noopener'); toast('Tekan lama gambar QRIS lalu pilih Simpan Gambar'); }   // gambar lintas-domain tidak selalu bisa diunduh langsung
+  finally { btn.textContent = old; btn.disabled = false; }
 }
 
 function renderBar() {
@@ -103,13 +216,42 @@ function closeSheet() { $('#sheet').classList.add('hidden'); }
 // QRIS & Transfer hanya muncul jika admin sudah mengisi gambar QRIS / info rekening di Pengaturan.
 const payAvail = () => ['QRIS', 'Transfer Bank', 'Tunai Saat Ambil'].filter(m => m === 'QRIS' ? settings.qris_url : m === 'Transfer Bank' ? settings.bank_info : true);
 const payBlock = () => `<fieldset class="grid gap-2"><legend class="text-sm font-semibold mb-1">Metode pembayaran *</legend>
-  ${payAvail().map(m => `<label class="flex items-center gap-3 rounded-2xl border border-stone-200 dark:border-neutral-600 p-3"><input type="radio" name="pay" value="${m}" class="w-5 h-5 accent-orange-500"><span class="font-semibold">${m}</span></label>`).join('')}</fieldset>`;
-function payInstructions(pm, total) {
-  const box = (h) => `<div class="text-left bg-orange-50 dark:bg-neutral-700 rounded-2xl p-3 mt-3 text-sm">${h}</div>`;
-  if (pm === 'QRIS') return box(`<b>Pembayaran QRIS</b><p class="mt-1">Scan QRIS di bawah dan bayar tepat <b>${rp(total)}</b>. Setelah membayar, kirim bukti pembayaran ke WhatsApp admin.</p>
-    <img src="${esc(settings.qris_url)}" alt="QRIS" class="mx-auto mt-2 w-56 max-w-full rounded-xl bg-white p-2"><p class="text-xs text-stone-500 mt-1 text-center">Tekan lama gambar untuk menyimpan.</p>`);
-  if (pm === 'Transfer Bank') return box(`<b>Transfer Bank</b><p class="mt-1">Transfer tepat <b>${rp(total)}</b> ke:</p><pre class="whitespace-pre-wrap font-semibold mt-1">${esc(settings.bank_info)}</pre><p class="mt-1">Setelah transfer, kirim bukti ke WhatsApp admin.</p>`);
-  return box(`<b>Tunai Saat Ambil</b><p class="mt-1">Siapkan uang tunai <b>${rp(total)}</b> saat mengambil pesanan.</p>`);
+  ${payAvail().map(m => `<label class="pay-opt"><input type="radio" name="pay" value="${m}" class="w-5 h-5 accent-orange-500"><span class="font-semibold">${m}</span></label>`).join('')}</fieldset>`;
+const PAY_ICON = {
+  'QRIS': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FF7A00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
+  'Transfer Bank': GENERIC_BANK,
+  'Tunai Saat Ambil': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FF7A00" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>',
+};
+function closePayPage() { const el = $('#payPage'); if (el) { el.remove(); unlockScroll(); } }
+function showPayPage(d) {
+  closePayPage();
+  const steps = {
+    'QRIS': ['Buka aplikasi e-wallet atau m-banking Anda.', `Scan QRIS di atas dan bayar tepat ${rp(d.total)}.`, 'Simpan bukti pembayaran.', 'Kirim bukti ke WhatsApp admin agar pesanan segera dikonfirmasi.'],
+    'Transfer Bank': ['Pilih salah satu rekening di atas.', `Transfer tepat ${rp(d.total)}.`, 'Simpan bukti transfer.', 'Kirim bukti ke WhatsApp admin agar pesanan segera dikonfirmasi.'],
+    'Tunai Saat Ambil': [`Siapkan uang tunai ${rp(d.total)}.`, 'Bayar langsung saat mengambil pesanan.'],
+  }[d.pm] || [];
+  const body = d.pm === 'QRIS' ? qrisCard(d.total)
+    : d.pm === 'Transfer Bank' ? `<div class="pp-amt-box"><div class="muted text-xs">Total yang harus ditransfer</div><div class="pp-amt">${rp(d.total)}</div></div>${parseBanks(settings.bank_info).map(bankCard).join('')}`
+    : `<div class="pp-amt-box"><div class="muted text-xs">Bayar saat mengambil pesanan</div><div class="pp-amt">${rp(d.total)}</div></div>`;
+  const el = document.createElement('div');
+  el.id = 'payPage'; el.className = 'pp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Pesanan diterima');
+  el.innerHTML = `<div class="pp-scroll">
+    <div class="pp-head"><div class="pp-check"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div class="pp-title">Pesanan Diterima</div><div class="pp-sub">Terima kasih, ${esc(d.name)}!</div>
+      <button class="pp-order" data-act="copy" data-copy="${esc(d.orderId)}" data-msg="Nomor order berhasil disalin" aria-label="Salin nomor order"><span><small>Nomor Order</small><b>${esc(d.orderId)}</b></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button></div>
+    <div class="pp-in">
+      <section class="pp-card pp-first"><div class="pp-h">Ringkasan Pesanan</div>
+        ${d.items.map(i => `<div class="pp-row"><span>${esc(i.name)} <span class="muted">× ${i.qty}</span></span><b>${rp(i.price * i.qty)}</b></div>`).join('')}
+        <div class="pp-row pp-total"><span>Total</span><span style="color:#FF7A00">${rp(d.total)}</span></div></section>
+      <section class="pp-card"><div class="pp-h">Metode Pembayaran</div>
+        <div class="pp-method"><div class="pp-mi">${PAY_ICON[d.pm] || ''}</div><div class="flex-1"><b>${esc(d.pm)}</b></div><span class="chip">Belum Bayar</span></div></section>
+      <section class="pp-card"><div class="pp-h">Instruksi Pembayaran</div>${body}
+        <ol class="pp-steps">${steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol></section>
+    </div></div>
+    <div class="pp-bar">${d.waHref ? `<a class="btn-wa" target="_blank" rel="noopener" href="${esc(d.waHref)}">Kirim ke WhatsApp Admin</a>` : '<p class="muted text-sm text-center">Pesanan Anda sudah tercatat. Admin akan menghubungi Anda.</p>'}
+      <button class="btn-ghost" data-act="pp-close">Selesai</button></div>`;
+  document.body.append(el); lockScroll();
 }
 
 function showCart() {
@@ -150,19 +292,13 @@ async function submitOrder() {
   try {
     const items = cart.entries().map(([product_id, qty]) => ({ product_id, qty }));
     const res = await api.createOrder({ request_id: requestId, name, whatsapp: wa, division: $('#fDiv').value.trim(), notes: $('#fNote').value.trim(), payment_method: pm, items });
-    const lines = items.map(i => `- ${products.find(p => p.id === i.product_id).name} x${i.qty}`).join('\n');
+    const lineItems = items.map(i => { const p = products.find(x => x.id === i.product_id); return { name: p.name, qty: i.qty, price: p.price }; });
+    const lines = lineItems.map(i => `- ${i.name} x${i.qty}`).join('\n');
     const total = cart.total(products);
     // Nomor & nama admin selalu dari Settings (tidak ada di kode)
     const msg = `Halo Kak ${settings.admin_name || 'Admin'},\n\nSaya ingin melakukan pemesanan:\n\n${lines}\n\nTotal:\n${rp(total)}\n\nMetode Pembayaran:\n${pm}\n\nNama:\n${name}\n\nNomor Order:\n${res.order_id}\n\nTerima kasih.`;
-    const waBtn = settings.admin_wa
-      ? `<a class="block bg-green-600 text-white rounded-2xl py-3.5 font-bold mt-4" target="_blank" rel="noopener" href="https://wa.me/${esc(settings.admin_wa)}?text=${encodeURIComponent(msg)}">Kirim ke WhatsApp Admin</a>`
-      : '<p class="text-sm text-stone-500 mt-4">Pesanan Anda sudah tercatat. Admin akan menghubungi Anda.</p>';
-    cart.clear(); requestId = null; renderProducts();
-    openSheet(`<div class="text-center"><h2 class="font-extrabold text-lg">Pesanan diterima</h2>
-      <p class="text-stone-500 text-sm mt-1">Nomor order</p><p class="font-extrabold text-orange-500 text-xl">${esc(res.order_id)}</p>
-      <pre class="text-left text-sm bg-stone-100 dark:bg-neutral-700 rounded-2xl p-3 mt-3 whitespace-pre-wrap">${esc(lines)}\n\nTotal: ${rp(total)}\nPembayaran: ${esc(pm)}</pre>
-      ${payInstructions(pm, total)}${waBtn}
-      <button data-act="close" class="text-sm text-stone-500 mt-3">Selesai</button></div>`);
+    cart.clear(); requestId = null; renderProducts(); closeSheet();
+    showPayPage({ orderId: res.order_id, name, items: lineItems, total, pm, waHref: settings.admin_wa ? `https://wa.me/${settings.admin_wa}?text=${encodeURIComponent(msg)}` : '' });
   } catch (e) { fail(e.message); $('#btnOrder').disabled = false; $('#btnOrder').textContent = 'Pesan Sekarang'; }
   finally { submitting = false; }
 }
@@ -174,6 +310,10 @@ document.addEventListener('click', (e) => {
   if (btn.id === 'cartBar') return showCart();
   const { act, id } = btn.dataset, sheetOpen = !$('#sheet').classList.contains('hidden');
   if (act === 'gallery') return openGallery(id);
+  if (act === 'copy') return copyText(btn.dataset.copy, btn.dataset.msg, btn);
+  if (act === 'qris-zoom') return openLightbox([settings.qris_url], 0, 'QRIS');
+  if (act === 'qris-dl') return downloadQris(btn);
+  if (act === 'pp-close') return closePayPage();
   if (act === 'inc') cart.set(id, cart.qty(id) + 1);
   if (act === 'dec') cart.set(id, cart.qty(id) - 1);
   if (act === 'del') cart.remove(id);
